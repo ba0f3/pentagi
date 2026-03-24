@@ -20,6 +20,8 @@ var configFS embed.FS
 
 const OpenAIAgentModel = "o4-mini"
 
+const OpenAIToolCallIDTemplate = "call_{r:24:b}"
+
 func BuildProviderConfig(configData []byte) (*pconfig.ProviderConfig, error) {
 	defaultOptions := []llms.CallOption{
 		llms.WithModel(OpenAIAgentModel),
@@ -109,12 +111,18 @@ func (p *openaiProvider) GetModels() pconfig.ModelsConfig {
 }
 
 func (p *openaiProvider) Model(opt pconfig.ProviderOptionsType) string {
-	opts := llms.CallOptions{Model: OpenAIAgentModel}
+	model := OpenAIAgentModel
+	opts := llms.CallOptions{Model: &model}
 	for _, option := range p.providerConfig.GetOptionsForType(opt) {
 		option(&opts)
 	}
 
-	return opts.Model
+	return opts.GetModel()
+}
+
+func (p *openaiProvider) ModelWithPrefix(opt pconfig.ProviderOptionsType) string {
+	// OpenAI provider doesn't need prefix support (passthrough mode in LiteLLM)
+	return p.Model(opt)
 }
 
 func (p *openaiProvider) Call(
@@ -163,5 +171,5 @@ func (p *openaiProvider) GetUsage(info map[string]any) pconfig.CallUsage {
 }
 
 func (p *openaiProvider) GetToolCallIDTemplate(ctx context.Context, prompter templates.Prompter) (string, error) {
-	return provider.DetermineToolCallIDTemplate(ctx, p, pconfig.OptionsTypeSimple, prompter)
+	return provider.DetermineToolCallIDTemplate(ctx, p, pconfig.OptionsTypeSimple, prompter, OpenAIToolCallIDTemplate)
 }

@@ -20,6 +20,8 @@ var configFS embed.FS
 
 const AnthropicAgentModel = "claude-sonnet-4-20250514"
 
+const AnthropicToolCallIDTemplate = "toolu_{r:24:b}"
+
 func BuildProviderConfig(configData []byte) (*pconfig.ProviderConfig, error) {
 	defaultOptions := []llms.CallOption{
 		llms.WithModel(AnthropicAgentModel),
@@ -117,12 +119,18 @@ func (p *anthropicProvider) GetModels() pconfig.ModelsConfig {
 }
 
 func (p *anthropicProvider) Model(opt pconfig.ProviderOptionsType) string {
-	opts := llms.CallOptions{Model: AnthropicAgentModel}
+	model := AnthropicAgentModel
+	opts := llms.CallOptions{Model: &model}
 	for _, option := range p.providerConfig.GetOptionsForType(opt) {
 		option(&opts)
 	}
 
-	return opts.Model
+	return opts.GetModel()
+}
+
+func (p *anthropicProvider) ModelWithPrefix(opt pconfig.ProviderOptionsType) string {
+	// Anthropic provider doesn't need prefix support (passthrough mode in LiteLLM)
+	return p.Model(opt)
 }
 
 func (p *anthropicProvider) Call(
@@ -171,5 +179,5 @@ func (p *anthropicProvider) GetUsage(info map[string]any) pconfig.CallUsage {
 }
 
 func (p *anthropicProvider) GetToolCallIDTemplate(ctx context.Context, prompter templates.Prompter) (string, error) {
-	return provider.DetermineToolCallIDTemplate(ctx, p, pconfig.OptionsTypeSimple, prompter)
+	return provider.DetermineToolCallIDTemplate(ctx, p, pconfig.OptionsTypeSimple, prompter, AnthropicToolCallIDTemplate)
 }
