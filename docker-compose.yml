@@ -21,6 +21,8 @@ networks:
 
 services:
   pentagi:
+    build:
+      context: .
     image: ${PENTAGI_IMAGE:-vxcontrol/pentagi:latest}
     restart: unless-stopped
     container_name: pentagi
